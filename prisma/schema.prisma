@@ -1,0 +1,377 @@
+// use prisma-8
+
+// ==================== ENUMS ====================
+
+enum UserRole {
+  MEMBER
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  BANNED
+}
+
+enum CommissionStatus {
+  PENDING
+  ACCEPTED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum PostType {
+  ARTWORK
+  LOOKING_FOR_ARTIST
+  DISCUSSION
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  BLOCKED
+}
+
+enum CommunityRole {
+  ADMIN
+  MODERATOR
+  MEMBER
+}
+
+enum ReportStatus {
+  PENDING
+  HIDDEN_TEMP
+  RESOLVED
+  REJECTED
+}
+
+enum CopyrightActionType {
+  HIDE
+  RESTORE
+  RESOLVE
+  REJECT
+  REPORTER_RESPONSE
+  AUTHOR_RESPONSE
+}
+
+// ==================== NHÓM 1: TÀI KHOẢN & PHONG CÁCH VẼ ====================
+
+model User {
+  id           Uuid          @id @onCreate(uuid())
+  email        String        @unique
+  passwordHash String        @map("password_hash")
+  role         UserRole      @default(MEMBER)
+  isVerified   Boolean       @default(false) @map("is_verified")
+  status       AccountStatus @default(ACTIVE)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  deletedAt    DateTime?     @map("deleted_at")
+
+  // Relations
+  profile             Profile?
+  sentRequests        CommissionRequest[] @relation("ClientRequests")
+  receivedRequests    CommissionRequest[] @relation("ArtistRequests")
+  posts               Post[]
+  comments            Comment[]
+  likes               Like[]
+  sentFriendships     Friendship[]        @relation("FriendshipRequester")
+  receivedFriendships Friendship[]        @relation("FriendshipAddressee")
+  createdCommunities  Community[]         @relation("CommunityCreator")
+  communityMembers    CommunityMember[]
+  conversationsAsU1   Conversation[]      @relation("ConversationUser1")
+  conversationsAsU2   Conversation[]      @relation("ConversationUser2")
+  sentMessages        Message[]
+  copyrightReports    CopyrightReport[]
+  copyrightActions    CopyrightReportAction[]
+
+  @@index([role, status])
+  @@map("users")
+}
+
+model Profile {
+  id                  Uuid     @id @onCreate(uuid())
+  userId              Uuid     @unique @map("user_id")
+  displayName         String   @map("display_name")
+  avatarUrl           String?  @map("avatar_url")
+  bio                 Text?
+  socialLinks         Jsonb?   @map("social_links")
+  isOpenForCommission Boolean  @default(false) @map("is_open_for_commission")
+  updatedAt           DateTime @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  // Relations
+  user                User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  styles              ArtistStyle[]
+  commissionServices  CommissionService[]
+  commissionRequestsByServiceProfile CommissionRequest[] @relation("RequestServiceProfile")
+
+  @@unique([id, userId])
+  @@index([isOpenForCommission])
+  @@map("profiles")
+}
+
+model ArtStyle {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+
+  // Relations
+  artists ArtistStyle[]
+
+  @@map("art_styles")
+}
+
+model ArtistStyle {
+  profileId Uuid @map("profile_id")
+  styleId   Int  @map("style_id")
+
+  // Relations
+  profile Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  style   ArtStyle @relation(fields: [styleId], references: [id], onDelete: Cascade)
+
+  @@id([profileId, styleId])
+  @@index([styleId])
+  @@map("artist_styles")
+}
+
+// ==================== NHÓM 2: COMMISSION & BẢNG GIÁ ====================
+
+model CommissionService {
+  id             Uuid                 @id @onCreate(uuid())
+  profileId      Uuid                 @map("profile_id")
+  title          String
+  description    Text?
+  basePrice      NumericString(12, 2) @map("base_price")
+  estimatedDays  Int                  @map("estimated_days")
+  sampleImageUrl String?              @map("sample_image_url")
+  isActive       Boolean              @default(true) @map("is_active")
+  createdAt      DateTime             @default(now()) @map("created_at")
+  updatedAt      DateTime             @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  // Relations
+  profile  Profile             @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  requests CommissionRequest[]
+
+  @@unique([id, profileId])
+  @@index([profileId, isActive])
+  @@map("commission_services")
+}
+
+model CommissionRequest {
+  id               Uuid                  @id @onCreate(uuid())
+  clientId         Uuid                  @map("client_id")
+  artistId         Uuid                  @map("artist_id")
+  serviceId        Uuid?                 @map("service_id")
+  // Supply both service fields together. The profile must belong to artistId.
+  serviceProfileId Uuid?                 @map("service_profile_id")
+  description      Text
+  budget           NumericString(12, 2)?
+  deadline         DateTime?
+  status           CommissionStatus      @default(PENDING)
+  createdAt        DateTime              @default(now()) @map("created_at")
+  updatedAt        DateTime              @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  // Relations
+  client         User               @relation("ClientRequests", fields: [clientId], references: [id], onDelete: Restrict)
+  artist         User               @relation("ArtistRequests", fields: [artistId], references: [id], onDelete: Restrict)
+  service        CommissionService? @relation(fields: [serviceId, serviceProfileId], references: [id, profileId], onDelete: SetNull)
+  serviceProfile Profile?           @relation("RequestServiceProfile", fields: [serviceProfileId, artistId], references: [id, userId], onDelete: NoAction)
+  conversations  Conversation[]
+
+  @@check(expression: sql`(service_id IS NULL) = (service_profile_id IS NULL)`, name: "commission_requests_complete_service_reference")
+  @@index([clientId, status])
+  @@index([artistId, status])
+  @@map("commission_requests")
+}
+
+// ==================== NHÓM 3: MẠNG XÃ HỘI & CỘNG ĐỒNG ====================
+
+model Post {
+  id              Uuid      @id @onCreate(uuid())
+  userId          Uuid      @map("user_id")
+  communityId     Uuid?     @map("community_id")
+  content         Text
+  mediaUrls       Jsonb?    @map("media_urls")
+  postType        PostType  @default(ARTWORK) @map("post_type")
+  copyrightAgreed Boolean   @default(false) @map("copyright_agreed")
+  hiddenAt        DateTime? @map("hidden_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
+
+  // Relations
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  community        Community?        @relation(fields: [communityId], references: [id], onDelete: SetNull)
+  comments         Comment[]
+  likes            Like[]
+  copyrightReports CopyrightReport[]
+
+  @@index([userId, createdAt])
+  @@index([communityId, createdAt])
+  @@index([postType, createdAt])
+  @@map("posts")
+}
+
+model Comment {
+  id        Uuid      @id @onCreate(uuid())
+  postId    Uuid      @map("post_id")
+  userId    Uuid      @map("user_id")
+  parentId  Uuid?     @map("parent_id")
+  content   Text
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  // Relations
+  post    Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent  Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies Comment[] @relation("CommentReplies")
+
+  @@index([postId, createdAt])
+  @@index([parentId])
+  @@map("comments")
+}
+
+model Like {
+  userId    Uuid     @map("user_id")
+  postId    Uuid     @map("post_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@index([postId])
+  @@map("likes")
+}
+
+model Friendship {
+  id          Uuid             @id @onCreate(uuid())
+  requesterId Uuid             @map("requester_id")
+  addresseeId Uuid             @map("addressee_id")
+  status      FriendshipStatus @default(PENDING)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  // Relations
+  requester User @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addressee User @relation("FriendshipAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+
+  // Keep the requester direction while allowing only one row per pair.
+  @@unique([requesterId, addresseeId])
+  @@index(expression: sql`LEAST(requester_id, addressee_id), GREATEST(requester_id, addressee_id)`, unique: true, name: "friendships_unordered_pair")
+  @@check(expression: sql`requester_id <> addressee_id`, name: "friendships_distinct_users")
+  @@index([addresseeId, status])
+  @@map("friendships")
+}
+
+model Community {
+  id          Uuid     @id @onCreate(uuid())
+  creatorId   Uuid     @map("creator_id")
+  name        String   @unique
+  description Text?
+  rules       Text?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  // Relations
+  creator User              @relation("CommunityCreator", fields: [creatorId], references: [id], onDelete: Restrict)
+  members CommunityMember[]
+  posts   Post[]
+
+  @@map("communities")
+}
+
+model CommunityMember {
+  communityId Uuid          @map("community_id")
+  userId      Uuid          @map("user_id")
+  role        CommunityRole @default(MEMBER)
+  joinedAt    DateTime      @default(now()) @map("joined_at")
+
+  // Relations
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([communityId, userId])
+  @@index([userId])
+  @@map("community_members")
+}
+
+// ==================== NHÓM 4: NHẮN TIN & BẢN QUYỀN ====================
+
+model Conversation {
+  id        Uuid     @id @onCreate(uuid())
+  user1Id   Uuid     @map("user1_id")
+  user2Id   Uuid     @map("user2_id")
+  requestId Uuid?    @map("request_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user1    User               @relation("ConversationUser1", fields: [user1Id], references: [id], onDelete: Cascade)
+  user2    User               @relation("ConversationUser2", fields: [user2Id], references: [id], onDelete: Cascade)
+  request  CommissionRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  messages Message[]
+
+  // A direct thread and a thread for each commission are separate scopes.
+  @@unique([user1Id, user2Id, requestId])
+  @@index(expression: sql`LEAST(user1_id, user2_id), GREATEST(user1_id, user2_id)`, where: sql`request_id IS NULL`, unique: true, name: "conversations_direct_pair")
+  @@index(expression: sql`LEAST(user1_id, user2_id), GREATEST(user1_id, user2_id), request_id`, where: sql`request_id IS NOT NULL`, unique: true, name: "conversations_commission_pair")
+  @@check(expression: sql`user1_id <> user2_id`, name: "conversations_distinct_users")
+  @@index([user1Id])
+  @@index([user2Id])
+  @@map("conversations")
+}
+
+model Message {
+  id             Uuid     @id @onCreate(uuid())
+  conversationId Uuid     @map("conversation_id")
+  senderId       Uuid     @map("sender_id")
+  content        Text?
+  attachmentUrl  String?  @map("attachment_url")
+  isRead         Boolean  @default(false) @map("is_read")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  // Relations
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
+}
+
+model CopyrightReport {
+  id           Uuid         @id @onCreate(uuid())
+  reporterId   Uuid         @map("reporter_id")
+  targetPostId Uuid         @map("target_post_id")
+  reason       Text
+  evidenceUrls Jsonb?       @map("evidence_urls")
+  status       ReportStatus @default(PENDING)
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  // Relations
+  reporter   User                    @relation(fields: [reporterId], references: [id], onDelete: Restrict)
+  targetPost Post                    @relation(fields: [targetPostId], references: [id], onDelete: Restrict)
+  actions    CopyrightReportAction[]
+
+  @@index([targetPostId, status])
+  @@index([status, createdAt])
+  @@map("copyright_reports")
+}
+
+
+model CopyrightReportAction {
+  id        Uuid                @id @onCreate(uuid())
+  reportId  Uuid                @map("report_id")
+  actorId   Uuid                @map("actor_id")
+  action    CopyrightActionType
+  note      Text
+  createdAt DateTime            @default(now()) @map("created_at")
+
+  report CopyrightReport @relation(fields: [reportId], references: [id], onDelete: Restrict)
+  actor  User            @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([reportId, createdAt])
+  @@map("copyright_report_actions")
+}
