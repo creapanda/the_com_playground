@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'0647f58d3e62eee67ef801f0a0f33264e49703f2487eccf990a76a98a9101417'>;
+  StorageHashBase<'ba5a15ccbdc3f383cc6a25b487c7c0f8cdddb486655b5c26c5fc01db6bc5d01b'>;
 export type ExecutionHash =
   ExecutionHashBase<'1ef397f64122839a4198e517533bd22f3bf897788b709b766e1bcc60e5709ff7'>;
 export type ProfileHash =
@@ -489,6 +489,8 @@ export namespace Models {
   export type public_Conversation = {
     createdAt: FieldOutputTypes['public']['Conversation']['createdAt'];
     id: FieldOutputTypes['public']['Conversation']['id'];
+    requestArtistId: FieldOutputTypes['public']['Conversation']['requestArtistId'];
+    requestClientId: FieldOutputTypes['public']['Conversation']['requestClientId'];
     requestId: FieldOutputTypes['public']['Conversation']['requestId'];
     user1Id: FieldOutputTypes['public']['Conversation']['user1Id'];
     user2Id: FieldOutputTypes['public']['Conversation']['user2Id'];
@@ -955,7 +957,7 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [];
+              uniques: readonly [{ readonly columns: readonly ['id', 'client_id', 'artist_id'] }];
               indexes: readonly [
                 {
                   readonly name: 'commission_requests_artist_id_idx_7b897fc3';
@@ -1312,6 +1314,18 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly request_artist_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly request_client_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly request_id: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
@@ -1351,9 +1365,13 @@ type ContractBase = Omit<
                   readonly unique: true;
                 },
                 {
-                  readonly name: 'conversations_request_id_idx_0aa129e0';
-                  readonly prefix: 'conversations_request_id_idx';
-                  readonly columns: readonly ['request_id'];
+                  readonly name: 'conversations_request_id_request_client_id_request_art_52fdc2ed';
+                  readonly prefix: 'conversations_request_id_request_client_id_request_art';
+                  readonly columns: readonly [
+                    'request_id',
+                    'request_client_id',
+                    'request_artist_id',
+                  ];
                   readonly unique: false;
                 },
                 {
@@ -1398,12 +1416,16 @@ type ContractBase = Omit<
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'conversations';
-                    readonly columns: readonly ['request_id'];
+                    readonly columns: readonly [
+                      'request_id',
+                      'request_client_id',
+                      'request_artist_id',
+                    ];
                   };
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'commission_requests';
-                    readonly columns: readonly ['id'];
+                    readonly columns: readonly ['id', 'client_id', 'artist_id'];
                   };
                 },
               ];
@@ -2569,8 +2591,12 @@ type ContractBase = Omit<
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['requestId'];
+                  readonly localFields: readonly ['id', 'clientId', 'artistId'];
+                  readonly targetFields: readonly [
+                    'requestId',
+                    'requestClientId',
+                    'requestArtistId',
+                  ];
                 };
               };
               readonly service: {
@@ -2867,6 +2893,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly requestArtistId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly requestClientId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
               readonly requestId: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -2900,8 +2934,12 @@ type ContractBase = Omit<
                 readonly cardinality: 'N:1';
                 readonly nullable: true;
                 readonly on: {
-                  readonly localFields: readonly ['requestId'];
-                  readonly targetFields: readonly ['id'];
+                  readonly localFields: readonly [
+                    'requestId',
+                    'requestClientId',
+                    'requestArtistId',
+                  ];
+                  readonly targetFields: readonly ['id', 'clientId', 'artistId'];
                 };
               };
               readonly user1: {
@@ -2929,6 +2967,8 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly createdAt: { readonly column: 'created_at' };
                 readonly id: { readonly column: 'id' };
+                readonly requestArtistId: { readonly column: 'request_artist_id' };
+                readonly requestClientId: { readonly column: 'request_client_id' };
                 readonly requestId: { readonly column: 'request_id' };
                 readonly user1Id: { readonly column: 'user1_id' };
                 readonly user2Id: { readonly column: 'user2_id' };

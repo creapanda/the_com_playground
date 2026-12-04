@@ -178,6 +178,7 @@ model CommissionRequest {
   conversations  Conversation[]
 
   @@check(expression: sql`(service_id IS NULL) = (service_profile_id IS NULL)`, name: "commission_requests_complete_service_reference")
+  @@unique([id, clientId, artistId])
   @@index([clientId, status])
   @@index([artistId, status])
   @@map("commission_requests")
@@ -301,23 +302,36 @@ model CommunityMember {
 // ==================== NHÓM 4: NHẮN TIN & BẢN QUYỀN ====================
 
 model Conversation {
-  id        Uuid     @id @onCreate(uuid())
-  user1Id   Uuid     @map("user1_id")
-  user2Id   Uuid     @map("user2_id")
-  requestId Uuid?    @map("request_id")
-  createdAt DateTime @default(now()) @map("created_at")
+  id              Uuid     @id @onCreate(uuid())
+  user1Id         Uuid     @map("user1_id")
+  user2Id         Uuid     @map("user2_id")
+  requestId       Uuid?    @map("request_id")
+  // PostgreSQL fills these from the linked request when the association changes.
+  requestClientId Uuid?    @map("request_client_id")
+  requestArtistId Uuid?    @map("request_artist_id")
+  createdAt       DateTime @default(now()) @map("created_at")
 
   // Relations
   user1    User               @relation("ConversationUser1", fields: [user1Id], references: [id], onDelete: Cascade)
   user2    User               @relation("ConversationUser2", fields: [user2Id], references: [id], onDelete: Cascade)
-  request  CommissionRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  request  CommissionRequest? @relation(fields: [requestId, requestClientId, requestArtistId], references: [id, clientId, artistId], onDelete: SetNull)
   messages Message[]
 
+  // The migration keeps each thread tied to its original pair and validates message senders.
   // A direct thread and a thread for each commission are separate scopes.
   @@unique([user1Id, user2Id, requestId])
   @@index(expression: sql`LEAST(user1_id, user2_id), GREATEST(user1_id, user2_id)`, where: sql`request_id IS NULL`, unique: true, name: "conversations_direct_pair")
   @@index(expression: sql`LEAST(user1_id, user2_id), GREATEST(user1_id, user2_id), request_id`, where: sql`request_id IS NOT NULL`, unique: true, name: "conversations_commission_pair")
   @@check(expression: sql`user1_id <> user2_id`, name: "conversations_distinct_users")
+  @@check(expression: sql`
+    CASE WHEN request_id IS NULL
+      THEN request_client_id IS NULL AND request_artist_id IS NULL
+      ELSE request_client_id IS NOT NULL AND request_artist_id IS NOT NULL AND (
+        (user1_id = request_client_id AND user2_id = request_artist_id) OR
+        (user1_id = request_artist_id AND user2_id = request_client_id)
+      )
+    END
+  `, name: "conversations_commission_participants")
   @@index([user1Id])
   @@index([user2Id])
   @@map("conversations")

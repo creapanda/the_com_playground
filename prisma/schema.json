@@ -642,10 +642,14 @@
                 "cardinality": "1:N",
                 "on": {
                   "localFields": [
-                    "id"
+                    "id",
+                    "clientId",
+                    "artistId"
                   ],
                   "targetFields": [
-                    "requestId"
+                    "requestId",
+                    "requestClientId",
+                    "requestArtistId"
                   ]
                 },
                 "to": {
@@ -1131,6 +1135,20 @@
                   "kind": "scalar"
                 }
               },
+              "requestArtistId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "requestClientId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
               "requestId": {
                 "nullable": true,
                 "type": {
@@ -1174,10 +1192,14 @@
                 "nullable": true,
                 "on": {
                   "localFields": [
-                    "requestId"
+                    "requestId",
+                    "requestClientId",
+                    "requestArtistId"
                   ],
                   "targetFields": [
-                    "id"
+                    "id",
+                    "clientId",
+                    "artistId"
                   ]
                 },
                 "to": {
@@ -1225,6 +1247,12 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "requestArtistId": {
+                  "column": "request_artist_id"
+                },
+                "requestClientId": {
+                  "column": "request_client_id"
                 },
                 "requestId": {
                   "column": "request_id"
@@ -3061,7 +3089,15 @@
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "id",
+                    "client_id",
+                    "artist_id"
+                  ]
+                }
+              ]
             },
             "commission_services": {
               "columns": {
@@ -3400,6 +3436,11 @@
             "conversations": {
               "checks": [
                 {
+                  "expression": "CASE WHEN request_id IS NULL\n  THEN request_client_id IS NULL AND request_artist_id IS NULL\n  ELSE request_client_id IS NOT NULL AND request_artist_id IS NOT NULL AND (\n    (user1_id = request_client_id AND user2_id = request_artist_id) OR\n    (user1_id = request_artist_id AND user2_id = request_client_id)\n  )\nEND",
+                  "name": "conversations_commission_participants_622fb796",
+                  "prefix": "conversations_commission_participants"
+                },
+                {
                   "expression": "user1_id <> user2_id",
                   "name": "conversations_distinct_users_dafa70ea",
                   "prefix": "conversations_distinct_users"
@@ -3422,6 +3463,16 @@
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "nullable": false
+                },
+                "request_artist_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
+                "request_client_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
                 },
                 "request_id": {
                   "codecId": "pg/uuid@1",
@@ -3482,19 +3533,23 @@
                 },
                 {
                   "index": {
-                    "name": "conversations_request_id_idx_0aa129e0"
+                    "name": "conversations_request_id_request_client_id_request_art_52fdc2ed"
                   },
                   "onDelete": "setNull",
                   "source": {
                     "columns": [
-                      "request_id"
+                      "request_id",
+                      "request_client_id",
+                      "request_artist_id"
                     ],
                     "namespaceId": "public",
                     "tableName": "conversations"
                   },
                   "target": {
                     "columns": [
-                      "id"
+                      "id",
+                      "client_id",
+                      "artist_id"
                     ],
                     "namespaceId": "public",
                     "tableName": "commission_requests"
@@ -3518,10 +3573,12 @@
                 },
                 {
                   "columns": [
-                    "request_id"
+                    "request_id",
+                    "request_client_id",
+                    "request_artist_id"
                   ],
-                  "name": "conversations_request_id_idx_0aa129e0",
-                  "prefix": "conversations_request_id_idx",
+                  "name": "conversations_request_id_request_client_id_request_art_52fdc2ed",
+                  "prefix": "conversations_request_id_request_client_id_request_art",
                   "unique": false
                 },
                 {
@@ -4703,7 +4760,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0647f58d3e62eee67ef801f0a0f33264e49703f2487eccf990a76a98a9101417"
+    "storageHash": "ba5a15ccbdc3f383cc6a25b487c7c0f8cdddb486655b5c26c5fc01db6bc5d01b"
   },
   "execution": {
     "executionHash": "1ef397f64122839a4198e517533bd22f3bf897788b709b766e1bcc60e5709ff7",
