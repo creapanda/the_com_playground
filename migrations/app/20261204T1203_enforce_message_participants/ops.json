@@ -1,0 +1,485 @@
+[
+  {
+    "id": "dropConstraint.conversations.conversations_request_id_fkey",
+    "label": "Drop constraint \"conversations_request_id_fkey\" on \"conversations\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "conversations_request_id_fkey",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"conversations_request_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "conversations_request_id_fkey",
+          "public",
+          "\"public\".\"conversations\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"conversations_request_id_fkey\" on \"conversations\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"conversations_request_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"conversations\" DROP CONSTRAINT \"conversations_request_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"conversations_request_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "conversations_request_id_fkey",
+          "public",
+          "\"public\".\"conversations\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"conversations_request_id_fkey\" on \"conversations\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.conversations.conversations_request_id_idx_0aa129e0",
+    "label": "Drop index \"conversations_request_id_idx_0aa129e0\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "conversations_request_id_idx_0aa129e0",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"conversations_request_id_idx_0aa129e0\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"conversations_request_id_idx_0aa129e0\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"conversations_request_id_idx_0aa129e0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"conversations_request_id_idx_0aa129e0\"",
+        "sql": "DROP INDEX \"public\".\"conversations_request_id_idx_0aa129e0\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"conversations_request_id_idx_0aa129e0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"conversations_request_id_idx_0aa129e0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"conversations_request_id_idx_0aa129e0\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.conversations.request_artist_id",
+    "label": "Add column \"request_artist_id\" to \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "request_artist_id",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"request_artist_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "request_artist_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"request_artist_id\" on \"conversations\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"request_artist_id\"",
+        "sql": "ALTER TABLE \"public\".\"conversations\" ADD COLUMN \"request_artist_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"request_artist_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "request_artist_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"request_artist_id\" on \"conversations\""
+        }
+      },
+      {
+        "description": "verify column \"request_artist_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "request_artist_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.conversations.request_client_id",
+    "label": "Add column \"request_client_id\" to \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "request_client_id",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"request_client_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "request_client_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"request_client_id\" on \"conversations\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"request_client_id\"",
+        "sql": "ALTER TABLE \"public\".\"conversations\" ADD COLUMN \"request_client_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"request_client_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "request_client_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"request_client_id\" on \"conversations\""
+        }
+      },
+      {
+        "description": "verify column \"request_client_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "request_client_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.commission_requests.commission_requests_id_client_id_artist_id_key",
+    "label": "Add unique constraint on \"commission_requests\" (id, client_id, artist_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "commission_requests_id_client_id_artist_id_key",
+        "table": "commission_requests"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"commission_requests_id_client_id_artist_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "commission_requests_id_client_id_artist_id_key",
+          "public",
+          "\"public\".\"commission_requests\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"commission_requests_id_client_id_artist_id_key\" on \"commission_requests\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"commission_requests_id_client_id_artist_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"commission_requests\" ADD CONSTRAINT \"commission_requests_id_client_id_artist_id_key\" UNIQUE (\"id\", \"client_id\", \"artist_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"commission_requests_id_client_id_artist_id_key\" exists on (id, client_id, artist_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "commission_requests_id_client_id_artist_id_key",
+          "public",
+          "\"public\".\"commission_requests\"",
+          "u",
+          "[\"id\",\"client_id\",\"artist_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data_migration.backfill-commission-conversation-participants",
+    "label": "Data transform: backfill-commission-conversation-participants",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [
+      {
+        "description": "Check backfill-commission-conversation-participants has work to do",
+        "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"conversations\" WHERE (\"conversations\".\"request_id\" IS NOT NULL AND (\"conversations\".\"request_client_id\" IS NULL OR \"conversations\".\"request_artist_id\" IS NULL)) LIMIT 1) AS ok",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "Run backfill-commission-conversation-participants",
+        "sql": "\n          UPDATE public.conversations AS conversation\n          SET request_client_id = request.client_id, request_artist_id = request.artist_id\n          FROM public.commission_requests AS request\n          WHERE conversation.request_id = request.id\n            AND (conversation.request_client_id IS NULL OR conversation.request_artist_id IS NULL)\n        ",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Verify backfill-commission-conversation-participants resolved all violations",
+        "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"conversations\" WHERE (\"conversations\".\"request_id\" IS NOT NULL AND (\"conversations\".\"request_client_id\" IS NULL OR \"conversations\".\"request_artist_id\" IS NULL)) LIMIT 1) AS ok",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.conversations.conversations_commission_participants_622fb796",
+    "label": "Add check constraint \"conversations_commission_participants_622fb796\" on \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "conversations_commission_participants_622fb796",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"conversations_commission_participants_622fb796\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "conversations_commission_participants_622fb796",
+          "public",
+          "\"public\".\"conversations\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"conversations_commission_participants_622fb796\" on \"conversations\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"conversations_commission_participants_622fb796\"",
+        "sql": "ALTER TABLE \"public\".\"conversations\" ADD CONSTRAINT \"conversations_commission_participants_622fb796\" CHECK (CASE WHEN request_id IS NULL\n  THEN request_client_id IS NULL AND request_artist_id IS NULL\n  ELSE request_client_id IS NOT NULL AND request_artist_id IS NOT NULL AND (\n    (user1_id = request_client_id AND user2_id = request_artist_id) OR\n    (user1_id = request_artist_id AND user2_id = request_client_id)\n  )\nEND)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"conversations_commission_participants_622fb796\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "conversations_commission_participants_622fb796",
+          "public",
+          "\"public\".\"conversations\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.conversations.conversations_request_id_request_client_id_request_art_52fdc2ed",
+    "label": "Create index \"conversations_request_id_request_client_id_request_art_52fdc2ed\" on \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "conversations_request_id_request_client_id_request_art_52fdc2ed",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"conversations_request_id_request_client_id_request_art_52fdc2ed\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"conversations_request_id_request_client_id_request_art_52fdc2ed\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"conversations_request_id_request_client_id_request_art_52fdc2ed\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"conversations_request_id_request_client_id_request_art_52fdc2ed\"",
+        "sql": "CREATE INDEX \"conversations_request_id_request_client_id_request_art_52fdc2ed\" ON \"public\".\"conversations\" (\"request_id\", \"request_client_id\", \"request_artist_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"conversations_request_id_request_client_id_request_art_52fdc2ed\" exists on \"conversations\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"conversations_request_id_request_client_id_request_art_52fdc2ed\"",
+          "i",
+          "I",
+          "\"public\".\"conversations\"",
+          "btree",
+          "[\"request_id\",\"request_client_id\",\"request_artist_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.conversations.conversations_request_id_request_client_id_request_artist_id_fk",
+    "label": "Add foreign key \"conversations_request_id_request_client_id_request_artist_id_fk\" on \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "conversations_request_id_request_client_id_request_artist_id_fk",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"conversations_request_id_request_client_id_request_artist_id_fk\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "conversations_request_id_request_client_id_request_artist_id_fk",
+          "public",
+          "\"public\".\"conversations\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"conversations_request_id_request_client_id_request_artist_id_fk\" on \"conversations\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"conversations_request_id_request_client_id_request_artist_id_fk\"",
+        "sql": "ALTER TABLE \"public\".\"conversations\"\nADD CONSTRAINT \"conversations_request_id_request_client_id_request_artist_id_fk\"\nFOREIGN KEY (\"request_id\", \"request_client_id\", \"request_artist_id\")\nREFERENCES \"public\".\"commission_requests\" (\"id\", \"client_id\", \"artist_id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"conversations_request_id_request_client_id_request_artist_id_fk\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "conversations_request_id_request_client_id_request_artist_id_fk",
+          "public",
+          "\"public\".\"conversations\"",
+          "f",
+          "[\"request_id\",\"request_client_id\",\"request_artist_id\"]",
+          "\"public\".\"commission_requests\"",
+          "[\"id\",\"client_id\",\"artist_id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "messaging.participant_guards",
+    "label": "Install conversation and message participant guards",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [
+      {
+        "description": "The conversation and message tables exist",
+        "sql": "SELECT to_regclass('public.conversations') IS NOT NULL\n                   AND to_regclass('public.messages') IS NOT NULL"
+      }
+    ],
+    "execute": [
+      {
+        "description": "Create the conversation participant guard",
+        "sql": "\n              CREATE FUNCTION public.guard_conversation_participants()\n              RETURNS trigger LANGUAGE plpgsql AS $guard$\n              BEGIN\n                IF TG_OP = 'UPDATE' THEN\n                  IF LEAST(NEW.user1_id, NEW.user2_id) IS DISTINCT FROM LEAST(OLD.user1_id, OLD.user2_id)\n                    OR GREATEST(NEW.user1_id, NEW.user2_id) IS DISTINCT FROM GREATEST(OLD.user1_id, OLD.user2_id)\n                  THEN\n                    RAISE EXCEPTION USING ERRCODE = '23514',\n                      MESSAGE = 'An existing conversation cannot be assigned to a different pair of users',\n                      CONSTRAINT = 'conversations_fixed_participants';\n                  END IF;\n                  IF NEW.request_id IS NOT DISTINCT FROM OLD.request_id THEN\n                    RETURN NEW;\n                  END IF;\n                END IF;\n\n                IF NEW.request_id IS NULL THEN\n                  NEW.request_client_id := NULL;\n                  NEW.request_artist_id := NULL;\n                ELSE\n                  SELECT client_id, artist_id\n                    INTO NEW.request_client_id, NEW.request_artist_id\n                    FROM public.commission_requests\n                    WHERE id = NEW.request_id;\n                  IF NOT FOUND THEN\n                    RAISE EXCEPTION USING ERRCODE = '23503',\n                      MESSAGE = 'The linked commission request does not exist',\n                      CONSTRAINT = 'conversations_request_id_request_client_id_request_artist_id_fk';\n                  END IF;\n                END IF;\n                RETURN NEW;\n              END;\n              $guard$"
+      },
+      {
+        "description": "Guard conversation participant changes and fill linked commission parties",
+        "sql": "\n              CREATE TRIGGER conversations_participant_guard\n              BEFORE INSERT OR UPDATE OF user1_id, user2_id, request_id ON public.conversations\n              FOR EACH ROW EXECUTE FUNCTION public.guard_conversation_participants()"
+      },
+      {
+        "description": "Create the message sender guard",
+        "sql": "\n              CREATE FUNCTION public.guard_message_sender()\n              RETURNS trigger LANGUAGE plpgsql AS $guard$\n              DECLARE\n                participant_one uuid;\n                participant_two uuid;\n              BEGIN\n                SELECT user1_id, user2_id INTO participant_one, participant_two\n                  FROM public.conversations\n                  WHERE id = NEW.conversation_id\n                  FOR KEY SHARE;\n                IF FOUND AND NEW.sender_id NOT IN (participant_one, participant_two) THEN\n                  RAISE EXCEPTION USING ERRCODE = '23514',\n                    MESSAGE = 'The sender must be a participant in the conversation',\n                    CONSTRAINT = 'messages_sender_in_conversation';\n                END IF;\n                RETURN NEW;\n              END;\n              $guard$"
+      },
+      {
+        "description": "Guard message inserts and sender or conversation changes",
+        "sql": "\n              CREATE TRIGGER messages_sender_guard\n              BEFORE INSERT OR UPDATE OF conversation_id, sender_id ON public.messages\n              FOR EACH ROW EXECUTE FUNCTION public.guard_message_sender()"
+      },
+      {
+        "description": "Reject existing messages whose sender is outside the conversation",
+        "sql": "\n              DO $validate$\n              BEGIN\n                IF EXISTS (\n                  SELECT 1\n                  FROM public.messages m JOIN public.conversations c ON c.id = m.conversation_id\n                  WHERE m.sender_id NOT IN (c.user1_id, c.user2_id)\n                ) THEN\n                  RAISE EXCEPTION USING ERRCODE = '23514',\n                    MESSAGE = 'Existing messages include a sender outside the conversation',\n                    CONSTRAINT = 'messages_sender_in_conversation';\n                END IF;\n              END;\n              $validate$"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Both enabled participant guards are bound to their tables and functions",
+        "sql": "\n            SELECT count(*) = 2\n            FROM pg_catalog.pg_trigger\n            WHERE NOT tgisinternal AND tgenabled IN ('O', 'A') AND (\n              (tgname = 'conversations_participant_guard'\n                AND tgrelid = 'public.conversations'::regclass\n                AND tgfoid = to_regprocedure('public.guard_conversation_participants()'))\n              OR\n              (tgname = 'messages_sender_guard'\n                AND tgrelid = 'public.messages'::regclass\n                AND tgfoid = to_regprocedure('public.guard_message_sender()'))\n            )"
+      }
+    ]
+  }
+]
